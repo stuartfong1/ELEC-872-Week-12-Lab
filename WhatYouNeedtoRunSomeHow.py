@@ -69,6 +69,8 @@ def reflect_on_image_and_regenerate(
     media_type, b64 = utils.encode_image_b64(chart_path)
 
 
+    # 1) First line: a valid JSON object representing feedback with ONLY the fields "layout", "labels", and "color_choices" along with grades on a scale from 1-5.
+    # Example: {{"layout": 3, "labels": 1, "color_choices": 5}}
     prompt = f"""
     You are a data visualization expert.
     Your task: critique the attached chart and the original code against the given instruction,
@@ -237,7 +239,7 @@ def main():
     # Generate initial code
     code_v1 = generate_chart_code(
         instruction="Create a plot comparing Q1 coffee sales in 2024 and 2025 using the data in coffee_sales.csv.", 
-        model="gpt-4o-mini",
+        model="gpt-5-mini",
         out_path_v1="chart_v1.png",
     )
 
@@ -249,7 +251,7 @@ def main():
         initial_code = match.group(1).strip()
         utils.print_html(initial_code, title="Extracted Code to Execute")
         # Execute safely: if the generated code fails, the model is asked to fix it and we retry once
-        utils.run_generated_code(initial_code, df, model="gpt-4o-mini")
+        utils.run_generated_code(initial_code, df, model="gpt-5-mini")
 
     # If code run successfully, the file chart_v1.png should have been generated
     utils.print_html(
@@ -281,6 +283,32 @@ def main():
     utils.print_html(
         content="chart_v2.png",
         title="Regenerated Chart (V2)",
+        is_image=True,
+    )
+
+    # Generate feedback alongside reflected code
+    feedback_v2, code_v3 = reflect_on_image_and_regenerate(
+        chart_path="chart_v2.png",
+        instruction="Create a plot comparing Q1 coffee sales in 2024 and 2025 using the data in coffee_sales.csv.",
+        model_name="gpt-5-mini",
+        out_path_v2="chart_v3.png",
+        code_v1=code_v2,   # pass in the original code for context
+    )
+
+    utils.print_html(feedback_v2, title="Feedback on V2 Chart")
+    utils.print_html(code_v3, title="Regenerated Code Output (V3)")
+
+    # Get the code within the <execute_python> tags
+    match = re.search(r"<execute_python>([\s\S]*?)</execute_python>", code_v3)
+    if match:
+        reflected_code = match.group(1).strip()
+        # Execute safely: if the generated code fails, the model is asked to fix it and we retry once
+        utils.run_generated_code(reflected_code, df, model="gpt-5-mini")
+
+    # If code run successfully, the file chart_v2.png should have been generated
+    utils.print_html(
+        content="chart_v3.png",
+        title="Regenerated Chart (V3)",
         is_image=True,
     )
 

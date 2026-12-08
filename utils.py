@@ -1,4 +1,5 @@
 # === Standard Library ===
+from __future__ import annotations
 import os
 import re
 import json
@@ -200,20 +201,34 @@ def image_anthropic_call(model_name: str, prompt: str, media_type: str, b64: str
     return "".join(parts).strip()
 
 
-def image_openai_call(model_name: str, prompt: str, media_type: str, b64: str) -> str:
-    data_url = f"data:{media_type};base64,{b64}"
-    resp = openai_client.responses.create(
-        model=model_name,
-        input=[
-            {
-                "role": "user",
-                "content": [
-                    {"type": "input_text", "text": prompt},
-                    {"type": "input_image", "image_url": data_url},
-                ],
-            }
-        ],
-    )
+def image_openai_call(model_name: str, prompt: str, media_type: str, b64: str | None) -> str:
+    b64 = None
+    if b64 is not None:
+        data_url = f"data:{media_type};base64,{b64}"
+        resp = openai_client.responses.create(
+            model=model_name,
+            input=[
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "input_text", "text": prompt},
+                        {"type": "input_image", "image_url": data_url},
+                    ],
+                }
+            ],
+        )
+    else:
+        resp = openai_client.responses.create(
+            model=model_name,
+            input=[
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "input_text", "text": prompt},
+                    ],
+                }
+            ],
+        )
     content = (resp.output_text or "").strip()
     return content
 
